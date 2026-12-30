@@ -1,0 +1,7 @@
+{
+	"name": "embedded-rust-arm-thumb",
+	"build": {
+		"dockerfile": "Dockerfile"
+	},
+	"remoteUser": "vscode"
+}
