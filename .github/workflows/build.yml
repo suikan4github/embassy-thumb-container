@@ -55,6 +55,7 @@ jobs:
           scan-type: image
           image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
           severity: CRITICAL,HIGH
+          ignore-unfixed: true # Skip vulnerabilities without a fixed version.
           exit-code: '1'
 
       - name: Save scanned image

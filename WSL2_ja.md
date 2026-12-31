@@ -35,13 +35,14 @@ usbipd attach --wsl --hardware-id 2e8a:0003 --auto-attach
 ```
 
 `<BusID>`には、先ほどの一覧で確認したPicoのバスIDを指定します。
+ハードウェアID `2e8a:0003`はRP2040のものです。RP2350の場合は`2e8a:000f`を指定してください。
 
 これでBOOTSELモードのPicoをUSBポートに挿すと、PicoがWSLから認識されるようになります。
 ## WSL側での設定
 
 まず、マウント先のディレクトリを作成します。
 ```sh
-sudo mkdir -p /run/media/${USER}/RPI-RP2
+sudo mkdir -p /run/media/${USER}/RPI-RP2 /run/media/${USER}/RP2350
 sudo chown -R ${USER}:${USER} /run/media/${USER}/
 ```
 
@@ -53,8 +54,10 @@ sudo chown -R ${USER}:${USER} /run/media/${USER}/
 sudo tee /etc/udev/rules.d/99-rpi-rp2-automount.rules << EOF
 ACTION=="add", SUBSYSTEM=="block", ENV{ID_FS_LABEL}=="RPI-RP2", RUN+="/usr/bin/systemd-mount --no-block --automount=no -o uid=$(id -u),gid=$(id -g),flush /dev/%k /run/media/${USER}/RPI-RP2"
 ACTION=="remove", SUBSYSTEM=="block", ENV{ID_FS_LABEL}=="RPI-RP2", RUN+="/usr/bin/systemd-mount --umount /run/media/${USER}/RPI-RP2"
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_FS_LABEL}=="RP2350", RUN+="/usr/bin/systemd-mount --no-block --automount=no -o uid=$(id -u),gid=$(id -g),flush /dev/%k /run/media/${USER}/RP2350"
+ACTION=="remove", SUBSYSTEM=="block", ENV{ID_FS_LABEL}=="RP2350", RUN+="/usr/bin/systemd-mount --umount /run/media/${USER}/RP2350"
 EOF
 sudo udevadm control --reload-rules
 ```
 
-これで、Raspberry Pi PicoをBOOTSELモードで接続すると、自動的に`/run/media/${USER}/RPI-RP2`にマウントされます。
+これで、Raspberry Pi PicoをBOOTSELモードで接続すると、自動的に`/run/media/${USER}/RPI-RP2`（RP2040）または`/run/media/${USER}/RP2350`（RP2350）にマウントされます。

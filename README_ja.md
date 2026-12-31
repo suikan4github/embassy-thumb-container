@@ -20,7 +20,8 @@
 
 デフォルトで次のツールがインストールされています。
 - cargo-generate
-- elf2uf2-rs
+- elf2uf2-rs（RP2040のみ）
+- picotool（RP2350用）
 
 ## 使用方法
 `.devcontainer/devcontainer.json`ファイルからこのコンテナイメージを使用します。
@@ -34,6 +35,21 @@ Arm thumbアーキテクチャ向けのembassyアプリケーションをビル�
   "name": "Embassy Thumb Dev",
   "image": "ghcr.io/suikan4github/embassy-thumb-container:latest"
 }
+```
+
+### RP2040/RP2350へのイメージ書き込み
+以下の構成を使うと、BOOTSELモードのボードにイメージを書き込めます。
+コマンドはチップによって異なります。
+
+RP2040：
+```sh
+elf2uf2-rs -d <ELFファイル>
+```
+
+RP2350（`elf2uf2-rs`は対応していません）：
+```sh
+picotool uf2 convert <ELFファイル> -t elf app.uf2
+cp app.uf2 /run/media/*/RP2350/
 ```
 
 ### FedoraでのRP2040/RP2350 USBマスストレージ

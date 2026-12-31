@@ -21,7 +21,8 @@ The following architectures are supported by default :
 
 The following tools are installed by default:
 - cargo-generate
-- elf2uf2-rs
+- elf2uf2-rs (RP2040 only)
+- picotool (for RP2350)
 
 ## Usage 
 Use this container image from the `.devcontainer/devcontainer.json` file.
@@ -35,6 +36,21 @@ Arm thumb architecture.
   "name": "Embassy Thumb Dev",
   "image": "ghcr.io/suikan4github/embassy-thumb-container:latest"
 }
+```
+
+### Writing the image to RP2040/RP2350
+The configurations below let you write the image to a board in BOOTSEL mode.
+The command depends on the chip.
+
+RP2040:
+```sh
+elf2uf2-rs -d <ELF file>
+```
+
+RP2350 (`elf2uf2-rs` does not support it):
+```sh
+picotool uf2 convert <ELF file> -t elf app.uf2
+cp app.uf2 /run/media/*/RP2350/
 ```
 
 ### RP2040/RP2350 USB mass storage on Fedora
