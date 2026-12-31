@@ -7,6 +7,12 @@ on:
     paths:
       - '.devcontainer/**'
       - '.github/workflows/build.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.devcontainer/**'
+      - '.github/workflows/build.yml'
   workflow_dispatch: # Allow manual run.
 
 env:
@@ -14,22 +20,16 @@ env:
   IMAGE_NAME: ${{ github.repository }} # suikan4github/embassy-thumb-container by default.
 
 jobs:
-  build-and-push:
+  build-and-scan:
     runs-on: ubuntu-latest
+    outputs:
+      tags: ${{ steps.meta.outputs.tags }}
     permissions:
       contents: read
-      packages: write # Essential to pusshing to ghcr.io .
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Log in to the Container registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract metadata (tags, labels) for Docker
         id: meta
@@ -40,11 +40,68 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha
 
-      - name: Build and push Docker image
+      - name: Build Docker image
         uses: docker/build-push-action@v6
         with:
           context: .devcontainer
           file: .devcontainer/Dockerfile
-          push: true
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Scan image for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true # Skip vulnerabilities without a fixed version.
+          exit-code: '1'
+
+      - name: Save scanned image
+        if: github.event_name != 'pull_request'
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          mapfile -t tags <<< "$IMAGE_TAGS"
+          docker save --output /tmp/image.tar "${tags[@]}"
+
+      - name: Upload scanned image
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scanned-image
+          path: /tmp/image.tar
+          if-no-files-found: error
+
+  push:
+    needs: build-and-scan
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+
+    steps:
+      - name: Download scanned image
+        uses: actions/download-artifact@v4
+        with:
+          name: scanned-image
+
+      - name: Load scanned image
+        run: docker load --input image.tar
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push Docker image
+        env:
+          IMAGE_TAGS: ${{ needs.build-and-scan.outputs.tags }}
+        run: |
+          mapfile -t tags <<< "$IMAGE_TAGS"
+          for tag in "${tags[@]}"; do
+            docker push "$tag"
+          done
