@@ -4,7 +4,9 @@ FROM  mcr.microsoft.com/devcontainers/rust:latest
 
 # Install packages to build elf2uf2-rs and USB communications.
 # picotool is for RP2350, which elf2uf2-rs does not support.
-RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
+RUN apt-get update \
+    && export DEBIAN_FRONTEND=noninteractive \
+    && apt-get upgrade -y \
     && apt-get -y install --no-install-recommends \
         pkg-config \
         libudev-dev \
