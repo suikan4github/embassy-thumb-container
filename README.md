@@ -1,3 +1,7 @@
+<div style="text-align: right;">
+<a href="README_ja.md">日本語</a>
+</div>
+
 # embassy-thumb-container
 This is a Devcontainer repository for the embassy-rs Arm thumb target. 
 
@@ -84,7 +88,7 @@ and allows to write image by `elf2uf2-rs -d` command.
 This configuration allows to mount the `/run/media` of the host
 and allows to write image by `elf2uf2-rs -d` command.
 
-You need a special configuration for WSL2 to properly recognize USB mass storage devices. This involves using `usbipd` on the Windows host to share the USB device with WSL2 and ensuring the mount point is correctly set up within the container. See `WSL2.md` for detailed instructions.
+You need a special configuration for WSL2 to properly recognize USB mass storage devices. This involves using `usbipd` on the Windows host to share the USB device with WSL2 and ensuring the mount point is correctly set up within the container. See [WSL2.md](WSL2.md) for detailed instructions.
 
 `.devcontainer/devcontainer.json` :
 ```json

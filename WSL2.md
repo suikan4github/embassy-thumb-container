@@ -1,54 +1,57 @@
-# WSL 2 (Windows 11) Ubuntu 環境での設定
-WSL2環境でRaspbery Pi PicoのBOOTSELモードを使うための設定方法を説明する。
+# WSL 2 (Windows 11) Ubuntu Setup
+This document describes how to configure a WSL 2 environment to use BOOTSEL mode on a Raspberry Pi Pico.
 
-## 前提条件
-- Windows 11 がインストールされていること
-- WSL 2 が有効になっていること
-- Ubuntu が WSL 2 上で動作していること
+## Prerequisites
+- Windows 11 is installed
+- WSL 2 is enabled
+- Ubuntu is running on WSL 2
 
-## 問題
-WSL2環境では、USBデバイスが直接認識されないため、Raspberry Pi PicoをBOOTSELモードで接続してもWSLからは見えない。これにより、Picoへの書き込みやデバッグができない。マウントを手作業で行うこともできるが、毎回の手順が煩雑になる。
+## Problem
+In a WSL 2 environment, USB devices are not recognized directly. Therefore, even if you connect a Raspberry Pi Pico in BOOTSEL mode, it is not visible from WSL. This prevents you from writing firmware to or debugging the Pico. Although you can mount it manually, the procedure is cumbersome each time.
 
-そこでusbipdを使用して、USBデバイスをWSLから認識させる方法を取る。usbipdはWindows側でUSBデバイスを共有し、WSL側からアクセスできるようにするツールである。
+This guide uses usbipd to make the USB device visible from WSL. usbipd is a tool that shares USB devices from Windows and makes them accessible from WSL.
 
-## Windowsへのusbipdのインストールと設定
+## Installing and Configuring usbipd on Windows
 
-まず、usbipdをインストールする。
+First, install usbipd.
 
 ```sh
 winget install --interactive --exact dorssel.usbipd-win
 ```
 
-次にPowerShellを管理者権限で開き、Raspberry Pi PicoをBOOTSELモードで接続した状態で、以下のコマンドを実行する。
+Next, open PowerShell with administrator privileges, connect the Raspberry Pi Pico in BOOTSEL mode, and run the following command.
 
 ```powershell
 usbipd list
 ```
 
-これにより、接続されているUSBデバイスの一覧が表示される。Raspberry Pi Picoが表示されていることを確認する。
+This displays a list of connected USB devices. Confirm that the Raspberry Pi Pico is listed.
 
-表示されたら、以下のコマンドでPicoをWSLに接続する。
+Once it appears, connect the Pico to WSL with the following commands.
 
 ```powershell
 usbipd bind -b <BusID>
 usbipd attach --wsl --hardware-id 2e8a:0003 --auto-attach
 ```
 
-`<BusID>`には、先ほどの一覧で確認したPicoのバスIDを指定する。
+For `<BusID>`, specify the bus ID of the Pico shown in the previous list.
 
-これでBOOTSELモードのPicoをUSBポートに挿すと、PicoがWSLから認識されるようになる。
-## WSL側での設定
+After this setup, when you insert the Pico into the USB port in BOOTSEL mode, it will be recognized by WSL.
 
-まず、マウント先のディレクトリを作成する。
+## WSL-Side Configuration
+
+First, create the mount-point directory.
+
 ```sh
 sudo mkdir -p /run/media/${USER}/RPI-RP2
 sudo chown -R ${USER}:${USER} /run/media/${USER}/
 ```
 
-次にudevルールを作成して、Picoが接続されたときに自動的にマウントされるようにする。
-なお、このコードはファイルへの書き込み時に`${USER}`や`id -u`、`id -g`が展開されるようにしているため、シングルクォートではなくダブルクォートを使用している。
+Next, create a udev rule so that the Pico is mounted automatically when it is connected.
+This rule uses double quotes instead of single quotes because `${USER}`, `id -u`, and `id -g` must be expanded when the file is written.
 
-スクリプト内で実行すると正常に動作しないため、必ずシェル上で直接実行すること。
+This does not work correctly when executed inside a script, so run it directly in the shell.
+
 ```sh
 sudo tee /etc/udev/rules.d/99-rpi-rp2-automount.rules << EOF
 ACTION=="add", SUBSYSTEM=="block", ENV{ID_FS_LABEL}=="RPI-RP2", RUN+="/usr/bin/systemd-mount --no-block --automount=no -o uid=$(id -u),gid=$(id -g),flush /dev/%k /run/media/${USER}/RPI-RP2"
@@ -57,4 +60,4 @@ EOF
 sudo udevadm control --reload-rules
 ```
 
-これで、Raspberry Pi PicoをBOOTSELモードで接続すると、自動的に`/run/media/${USER}/RPI-RP2`にマウントされるようになる。
+After this setup, when you connect the Raspberry Pi Pico in BOOTSEL mode, it is automatically mounted at `/run/media/${USER}/RPI-RP2`.
